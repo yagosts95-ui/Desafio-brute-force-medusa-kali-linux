@@ -8,6 +8,23 @@ Projeto prático desenvolvido como parte do desafio da [DIO](https://dio.me), ut
 
 ---
 
+## 📂 Estrutura do Repositório
+
+```
+desafio-brute-force-medusa-kali-linux/
+├── README.md              ← Documentação completa do projeto
+├── images/                ← Capturas de tela dos testes realizados
+├── wordlists/             ← Listas de usuários e senhas utilizadas
+│   ├── usuarios.txt
+│   └── senhas.txt
+└── scripts/               ← Scripts com os comandos dos ataques
+    ├── ataque-ftp.sh
+    ├── ataque-dvwa.sh
+    └── ataque-smb.sh
+```
+
+---
+
 ## 🖥️ Ambiente Utilizado
 
 | Máquina | Sistema | Função |
