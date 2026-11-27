@@ -1,0 +1,107 @@
+# DESAFIO: Ataque de Brute Force de Senhas com Medusa e Kali Linux
+
+## 📋 Sobre o Projeto
+
+Projeto prático desenvolvido como parte do desafio da [DIO](https://dio.me), utilizando **Kali Linux** e a ferramenta **Medusa** para simular cenários de ataque de força bruta em um ambiente controlado com **Metasploitable 2**.
+
+> ⚠️ **Aviso Legal:** Este projeto foi realizado exclusivamente em ambiente de laboratório controlado, com fins educacionais. Nunca utilize estas técnicas em sistemas sem autorização expressa.
+
+---
+
+## 🖥️ Ambiente Utilizado
+
+| Máquina | Sistema | Função |
+|---------|---------|--------|
+| Kali Linux | Kali Linux (última versão) | Atacante |
+| Metasploitable 2 | Ubuntu (vulnerável) | Alvo |
+
+**Virtualização:** Oracle VirtualBox  
+**Rede:** Host-Only (rede isolada entre as VMs)
+
+---
+
+## 🔍 Reconhecimento (Nmap)
+
+<!-- Descreva aqui o scan realizado e as portas/serviços encontrados -->
+
+```bash
+# Comando utilizado:
+
+# Resultado:
+```
+
+---
+
+## 📁 Wordlists Utilizadas
+
+<!-- Descreva as wordlists criadas para os testes -->
+
+---
+
+## 🔓 Cenário 1: Força Bruta em FTP
+
+<!-- Descreva o ataque de força bruta no serviço FTP -->
+
+**Comando utilizado:**
+```bash
+
+```
+
+**Resultado:**
+
+**Print:**
+
+---
+
+## 🌐 Cenário 2: Ataque em Formulário Web (DVWA)
+
+<!-- Descreva o ataque no formulário de login do DVWA -->
+
+**Comando utilizado:**
+```bash
+
+```
+
+**Resultado:**
+
+**Print:**
+
+---
+
+## 🔑 Cenário 3: Password Spraying em SMB
+
+<!-- Descreva o ataque de password spraying no serviço SMB -->
+
+**Comando utilizado:**
+```bash
+
+```
+
+**Resultado:**
+
+**Print:**
+
+---
+
+## 🛡️ Medidas de Mitigação
+
+<!-- Liste recomendações para se proteger desses ataques -->
+
+1. 
+2. 
+3. 
+
+---
+
+## 📚 Aprendizados
+
+<!-- Compartilhe o que você aprendeu com este desafio -->
+
+---
+
+## 🔗 Referências
+
+- [DIO](https://dio.me)
+- [Medusa - Documentação](https://github.com/jmk-foofus/medusa)
+- [Metasploitable 2](https://sourceforge.net/projects/metasploitable/)
+- [DVWA](https://github.com/digininja/DVWA)
