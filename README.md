@@ -15,7 +15,7 @@ desafio-brute-force-medusa-kali-linux/
 ├── README.md              ← Documentação completa do projeto
 ├── images/                ← Capturas de tela dos testes realizados
 ├── wordlists/             ← Listas de usuários e senhas utilizadas
-│   ├── usuarios.txt
+│   ├── users.txt
 │   └── senhas.txt
 └── scripts/               ← Scripts com os comandos dos ataques
     ├── ataque-ftp.sh
@@ -51,7 +51,20 @@ desafio-brute-force-medusa-kali-linux/
 
 ## 📁 Wordlists Utilizadas
 
-<!-- Descreva as wordlists criadas para os testes -->
+Para simular os ataques de força bruta de forma controlada, foram criadas duas listas simples no Kali Linux:
+
+- [`wordlists/users.txt`](wordlists/users.txt): lista de possíveis usuários (`user`, `msfadmin`, `admin`, `root`).
+- [`wordlists/senhas.txt`](wordlists/senhas.txt): lista com senhas comuns e credenciais padrão do Metasploitable 2 (`msfadmin`) misturadas a outras senhas de teste.
+
+**Comandos utilizados:**
+```bash
+echo -e "user\nmsfadmin\nadmin\nroot" > users.txt
+echo -e "senha123\narquivo456\nTESTE123\nLOGIN123\n123456\npassword\nqwerty\nmsfadmin\n456123\n987654\n102030" > senhas.txt
+```
+
+> 💡 **Nota técnica:** O parâmetro `-e` no `echo` habilita a interpretação de sequências de escape, sendo necessário usar `\n` para que cada item fique em uma linha separada.
+
+![Criação das wordlists no Kali Linux](images/01-criacao-wordlists.jpg)
 
 ---
 
