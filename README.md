@@ -13,14 +13,17 @@ Projeto prático desenvolvido como parte do desafio da [DIO](https://dio.me), ut
 ```
 desafio-brute-force-medusa-kali-linux/
 ├── README.md              ← Documentação completa do projeto
-├── images/                ← Capturas de tela dos testes realizados
+├── images/                ← Evidências dos testes realizados
 ├── wordlists/             ← Listas de usuários e senhas utilizadas
-│   ├── users.txt
-│   └── senhas.txt
-└── scripts/               ← Scripts com os comandos dos ataques
-    ├── ataque-ftp.sh
-    ├── ataque-dvwa.sh
-    └── ataque-smb.sh
+│   ├── users.txt          ← Usuários para FTP/Web
+│   ├── senhas.txt         ← Senhas para FTP
+│   ├── pass.txt           ← Senhas refinadas para Web (DVWA)
+│   ├── smb_user.txt       ← Usuários enumerados via SMB
+│   └── senhas_spray.txt   ← Dicionário para Password Spraying
+└── scripts/               ← Automação dos comandos executados
+    ├── ataque-ftp.sh      ← Força bruta em FTP (Medusa)
+    ├── ataque-dvwa.sh     ← Força bruta em formulário Web (Hydra)
+    └── ataque-smb.sh      ← Enumeração e Password Spraying em SMB
 ```
 
 ---
@@ -53,18 +56,27 @@ desafio-brute-force-medusa-kali-linux/
 
 Para simular os ataques de força bruta de forma controlada, foram criadas duas listas simples no Kali Linux:
 
-- [`wordlists/users.txt`](wordlists/users.txt): lista de possíveis usuários (`user`, `msfadmin`, `admin`, `root`).
-- [`wordlists/senhas.txt`](wordlists/senhas.txt): lista com senhas comuns e credenciais padrão do Metasploitable 2 (`msfadmin`) misturadas a outras senhas de teste.
+- [`wordlists/users.txt`](wordlists/users.txt): lista de usuários iniciais (`user`, `msfadmin`, `admin`, `root`).
+- [`wordlists/senhas.txt`](wordlists/senhas.txt): lista ampla de senhas para o teste inicial em FTP.
+- [`wordlists/pass.txt`](wordlists/pass.txt): dicionário reduzido de senhas comuns utilizado no ataque web ao DVWA.
+- [`wordlists/smb_user.txt`](wordlists/smb_user.txt): lista de usuários extraídos diretamente da máquina alvo via enumeração SMB com `enum4linux`.
+- [`wordlists/senhas_spray.txt`](wordlists/senhas_spray.txt): dicionário com senhas corporativas fracas e padrões comuns para o ataque de *Password Spraying*.
 
-**Comandos utilizados:**
+**Comandos utilizados para criação:**
 ```bash
+# Wordlists iniciais
 echo -e "user\nmsfadmin\nadmin\nroot" > users.txt
 echo -e "senha123\narquivo456\nTESTE123\nLOGIN123\n123456\npassword\nqwerty\nmsfadmin\n456123\n987654\n102030" > senhas.txt
+
+# Wordlists baseadas em enumeração SMB
+echo -e "user\nmsfadmin\nservice\nroot\ntomcat55\npostgres\nftp\npostfix" > smb_user.txt
+echo -e "password\n123456\nWelcome123\nmsfadmin\nuser\nservice\npostgres\ntomcat" > senhas_spray.txt
 ```
 
 > 💡 **Nota técnica:** O parâmetro `-e` no `echo` habilita a interpretação de sequências de escape, sendo necessário usar `\n` para que cada item fique em uma linha separada.
 
 ![Criação das wordlists no Kali Linux](images/01-criacao-wordlists.jpg)
+![Criação das wordlists específicas para o ataque SMB](images/08-criacao-wordlists-smb.jpg)
 
 ---
 
@@ -136,34 +148,104 @@ O Hydra descartou com precisão todas as tentativas inválidas e capturou exclus
 
 ---
 
-## 🔑 Cenário 3: Password Spraying em SMB
+## 🔑 Cenário 3: Password Spraying em SMB com Enumeração de Usuários
 
-<!-- Descreva o ataque de password spraying no serviço SMB -->
+Neste cenário, foi simulada uma cadeia de ataque completa contra o serviço **SMB (Server Message Block - porta 445)**:
+1. **Enumeração de contas reais** via `enum4linux`
+2. **Filtragem e criação de wordlist direcionada**
+3. **Password Spraying** com o **Medusa** (módulo `smbnt`)
+4. **Validação de acesso e listagem de recursos** utilizando o `smbclient`
+
+---
+
+### 1. Enumeração e Extração de Usuários
+Utilizou-se a ferramenta `enum4linux` para consultar informações RPC/SMB sem credenciais prévias e extrair contas válidas existentes no sistema:
+
+```bash
+enum4linux -a 192.168.56.101 | tee enum4_output.txt
+grep "Local User" enum4_output.txt
+```
+
+Com o resultado, identificou-se usuários como `msfadmin`, `user`, `service`, `root`, `postgres` e `tomcat55`.
+
+![Enumeração do serviço SMB com enum4linux](images/06-enumeracao-enum4linux.jpg)
+![Extração e filtragem de usuários locais com grep](images/07-extracao-usuarios-smb.jpg)
+
+---
+
+### 2. Execução do Password Spraying com Medusa
+Diferente da força bruta clássica (que testa centenas de senhas em um só usuário correndo risco de bloqueio de conta), o **Password Spraying** testa senhas comuns contra múltiplos usuários de forma cadenciada.
 
 **Comando utilizado:**
 ```bash
-
+medusa -h 192.168.56.101 -U smb_user.txt -P senhas_spray.txt -M smbnt -t 2 -T 50
 ```
 
-**Resultado:**
+- `-M smbnt`: Módulo direcionado para autenticação SMB/NTLM
+- `-t 2`: Limite de threads para evitar saturação do serviço
+- `-T 50`: Timeout de conexão
 
-**Print:**
+**Resultado obtido:**
+O Medusa identificou acessos válidos com permissões administrativas em compartilhamentos de rede:
+> `ACCOUNT FOUND: [smbnt] Host: 192.168.56.101 User: user Password: user [SUCCESS (ADMIN$ - Access Allowed)]`  
+> `ACCOUNT FOUND: [smbnt] Host: 192.168.56.101 User: msfadmin Password: msfadmin [SUCCESS (ADMIN$ - Access Allowed)]`
+
+![Sucesso no Password Spraying SMB com Medusa](images/09-medusa-password-spraying-smb.jpg)
+
+---
+
+### 3. Validação do Acesso com `smbclient`
+
+Para atestar o impacto e confirmar a validade das credenciais descobertas, utilizou-se o `smbclient`:
+
+#### A) Teste negativo (forçando falha de autenticação com senha incorreta):
+```bash
+smbclient -L //192.168.56.101 -U msfadmin
+# Digitada senha incorreta propositalmente
+```
+> Resultado: `session setup failed: NT_STATUS_LOGON_FAILURE`
+
+![Falha de autenticação forçada no SMB](images/10-smbclient-falha-auth.jpg)
+
+#### B) Teste positivo (autenticação com a credencial descoberta):
+```bash
+smbclient -L //192.168.56.101 -U msfadmin
+# Digitada a senha descoberta: msfadmin
+```
+> Resultado: Acesso autorizado e listagem completa dos compartilhamentos (`print$`, `tmp`, `opt`, `IPC$`, `ADMIN$`, `msfadmin`).
+
+![Sucesso na listagem de compartilhamentos SMB com credencial válida](images/11-smbclient-sucesso-listagem.jpg)
 
 ---
 
 ## 🛡️ Medidas de Mitigação
 
-<!-- Liste recomendações para se proteger desses ataques -->
+A realização prática desses ataques evidencia a importância da implementação de controles defensivos multicamadas:
 
-1. 
-2. 
-3. 
+1. **Políticas de Senhas Fortes:**
+   - Proibir senhas padrão de fábrica (`msfadmin`, `admin`, `password`) e senhas idênticas ao próprio nome de usuário.
+   - Exigir comprimento mínimo de 12 a 16 caracteres com complexidade (maiúsculas, minúsculas, números e caracteres especiais).
+
+2. **Bloqueio de Conta e Rate Limiting:**
+   - Implementar limites de tentativas incorretas com bloqueio temporário (ex: *Account Lockout Threshold* no Windows ou regras via `fail2ban`/`iptables` no Linux).
+   - Aplicar *rate limiting* e *CAPTCHA* em formulários web de login para impedir automações massivas com Hydra/Medusa.
+
+3. **Autenticação Multifator (MFA / 2FA):**
+   - O uso de MFA inviabiliza que um invasor obtenha acesso ao sistema mesmo que consiga adivinhar a senha estática via força bruta ou spraying.
+
+4. **Desativação de Protocolos e Portas Legadas:**
+   - Desabilitar SMBv1 e fechar o acesso externo à porta 445 através de firewalls de borda.
+   - Restringir sessões nulas/anônimas no SMB para impedir a enumeração não autenticada de nomes de usuários via ferramentas como `enum4linux`.
+   - Substituir protocolos de texto claro como FTP (porta 21) por protocolos seguros como SFTP/SSH (porta 22) com autenticação baseada em chaves criptográficas.
 
 ---
 
 ## 📚 Aprendizados
 
-<!-- Compartilhe o que você aprendeu com este desafio -->
+- **Visão Ofensiva vs. Defensiva:** Compreensão real de como invasores encadeiam reconhecimento, enumeração de usuários e ataques automatizados contra serviços vulneráveis.
+- **Seleção Crítica de Ferramentas:** Nem toda ferramenta atende a todos os cenários. A identificação das limitações do Medusa frente a redirecionamentos HTTP 302 e a adaptação estratégica para o THC-Hydra reforçaram a importância de entender o funcionamento dos protocolos subjacentes (HTTP, FTP, SMB).
+- **Validação de Impacto:** O teste técnico não termina quando uma ferramenta sinaliza `[SUCCESS]`; a confirmação prática (como no uso do `smbclient`) é essencial para eliminar falsos positivos e atestar a criticidade do achado.
+- **Documentação Profissional:** Capacidade de registrar passos de auditoria técnica com evidências claras, wordlists reproduzíveis e recomendações de correção para equipes de segurança.
 
 ---
 
