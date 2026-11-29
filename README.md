@@ -218,34 +218,25 @@ smbclient -L //192.168.56.101 -U msfadmin
 
 ---
 
-## 🛡️ Medidas de Mitigação
+## 🛡️ Medidas de Mitigação e Prevenção
 
-A realização prática desses ataques evidencia a importância da implementação de controles defensivos multicamadas:
+Para proteger ambientes corporativos contra os vetores explorados neste laboratório (enumeração SMB, força bruta em formulários web e *password spraying*), recomenda-se a aplicação das seguintes camadas de defesa:
 
-1. **Políticas de Senhas Fortes:**
-   - Proibir senhas padrão de fábrica (`msfadmin`, `admin`, `password`) e senhas idênticas ao próprio nome de usuário.
-   - Exigir comprimento mínimo de 12 a 16 caracteres com complexidade (maiúsculas, minúsculas, números e caracteres especiais).
-
-2. **Bloqueio de Conta e Rate Limiting:**
-   - Implementar limites de tentativas incorretas com bloqueio temporário (ex: *Account Lockout Threshold* no Windows ou regras via `fail2ban`/`iptables` no Linux).
-   - Aplicar *rate limiting* e *CAPTCHA* em formulários web de login para impedir automações massivas com Hydra/Medusa.
-
-3. **Autenticação Multifator (MFA / 2FA):**
-   - O uso de MFA inviabiliza que um invasor obtenha acesso ao sistema mesmo que consiga adivinhar a senha estática via força bruta ou spraying.
-
-4. **Desativação de Protocolos e Portas Legadas:**
-   - Desabilitar SMBv1 e fechar o acesso externo à porta 445 através de firewalls de borda.
-   - Restringir sessões nulas/anônimas no SMB para impedir a enumeração não autenticada de nomes de usuários via ferramentas como `enum4linux`.
-   - Substituir protocolos de texto claro como FTP (porta 21) por protocolos seguros como SFTP/SSH (porta 22) com autenticação baseada em chaves criptográficas.
+* **Autenticação Multifator (MFA):** Mesmo que um atacante comprometa o usuário e a senha por meio de vazamentos ou força bruta, o acesso imediato é bloqueado pela ausência do segundo fator — gerando um alerta crítico que permite à equipe de defesa identificar o incidente e agir a tempo.
+* **Política de Senhas Fortes e Únicas:** Eliminar credenciais padrão (`admin:password`, `msfadmin:msfadmin`) e exigir senhas complexas e longas inviabiliza ataques baseados em *wordlists* comuns e evita o movimento lateral por reutilização de senhas entre serviços (SMB, SSH, Web).
+* **Bloqueio de IP e Rate Limiting (*Account Lockout*):** Configurar ferramentas como **Fail2Ban** ou regras de WAF/firewall para limitar tentativas consecutivas de login e bloquear temporariamente endereços IP que apresentem comportamento automatizado.
+* **Desativação de Enumeração Anônima (*Null Session*):** Restringir o acesso não autenticado ao serviço SMB/Samba (ex.: configurando `restrict anonymous = 2` no `smb.conf`), impedindo que ferramentas como o `enum4linux` extraiam a lista de usuários válidos da rede.
+* **Monitoramento Inteligente de Logs e Comportamento (SIEM / IA):** Centralizar logs de autenticação e aplicar análise comportamental (incluindo modelos baseados em IA) para detectar anomalias sutis, como tentativas distribuídas de *Password Spraying* (poucas tentativas espaçadas em múltiplas contas).
+* **Segmentação de Rede:** Isolar serviços administrativos e protocolos internos (como SMB, FTP e SSH) em VLANs restritas ou atrás de VPN, garantindo que nunca fiquem expostos diretamente à internet ou a redes não confiáveis.
+* **Auditorias Contínuas (Red Team / Pentest):** Realizar testes periódicos de intrusão utilizando ferramentas como **Medusa**, **Hydra** e **Nmap** para validar a eficácia dos controles aplicados antes que sejam explorados por agentes maliciosos.
 
 ---
 
-## 📚 Aprendizados
+## 💡 Principais Aprendizados
 
-- **Visão Ofensiva vs. Defensiva:** Compreensão real de como invasores encadeiam reconhecimento, enumeração de usuários e ataques automatizados contra serviços vulneráveis.
-- **Seleção Crítica de Ferramentas:** Nem toda ferramenta atende a todos os cenários. A identificação das limitações do Medusa frente a redirecionamentos HTTP 302 e a adaptação estratégica para o THC-Hydra reforçaram a importância de entender o funcionamento dos protocolos subjacentes (HTTP, FTP, SMB).
-- **Validação de Impacto:** O teste técnico não termina quando uma ferramenta sinaliza `[SUCCESS]`; a confirmação prática (como no uso do `smbclient`) é essencial para eliminar falsos positivos e atestar a criticidade do achado.
-- **Documentação Profissional:** Capacidade de registrar passos de auditoria técnica com evidências claras, wordlists reproduzíveis e recomendações de correção para equipes de segurança.
+* **O básico negligenciado é a maior porta de entrada:** Ataques bem-sucedidos nem sempre dependem de vulnerabilidades técnicas complexas ou *exploits* sofisticados; serviços expostos sem necessidade, ausência de controles mínimos de acesso e senhas fracas são suficientes para comprometer um servidor inteiro.
+* **Automação versus Inteligência:** Ferramentas como Medusa e Hydra aceleram drasticamente a auditoria, mas exigem análise crítica do auditor (inspeção de cabeçalhos HTTP, eliminação de falsos positivos e cruzamento de dados da fase de enumeração).
+* **Postura Preventiva:** A segurança da informação tende a falhar quando os fundamentos básicos são ignorados — aplicar o princípio do menor privilégio e endurecer (*hardening*) configurações padrão reduz drasticamente a superfície de ataque.
 
 ---
 
