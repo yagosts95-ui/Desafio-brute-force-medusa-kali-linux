@@ -93,16 +93,46 @@ O Medusa identificou com sucesso uma credencial válida no serviço FTP:
 
 ## 🌐 Cenário 2: Ataque em Formulário Web (DVWA)
 
-<!-- Descreva o ataque no formulário de login do DVWA -->
+Neste cenário, o objetivo foi automatizar tentativas de autenticação em um formulário web contra a aplicação vulnerável **DVWA (Damn Vulnerable Web Application)** hospedada no Metasploitable 2.
+
+### 🔬 Investigação Técnica: Limitações do Medusa e Falsos Positivos (HTTP 302)
+
+Ao executar os primeiros testes com o módulo `http` e `web-form` do Medusa, a ferramenta marcou praticamente **todas as tentativas como `[SUCCESS]`**, gerando uma grande quantidade de falsos positivos.
+
+Para compreender a causa raiz, realizou-se uma inspeção manual do tráfego com o utilitário `curl`:
+```bash
+curl -i -s -X POST -d "username=admin&password=123&Login=Login" http://192.168.56.101/dvwa/login.php | head -n 20
+```
+
+**Diagnóstico identificado:**
+1. O endpoint `/dvwa/login.php` respondeu com `HTTP/1.1 302 Found` e corpo vazio (`Content-Length: 0`), acompanhado do cookie `security=high`.
+2. Como o módulo HTTP do Medusa v2.3 avalia apenas o corpo imediato da resposta e não segue redirecionamentos 302 nesse módulo, a ausência da string de erro no corpo imediato fazia a ferramenta assumir incorretamente que o login havia sido bem-sucedido.
+
+![Investigação com cURL revelando redirecionamento 302](images/03-investigacao-curl-dvwa.jpg)
+![Falsos positivos obtidos com o Medusa](images/04-medusa-falsos-positivos-dvwa.jpg)
+
+---
+
+### 🚀 Resolução e Sucesso com THC-Hydra (`http-post-form`)
+
+Demonstrando adaptabilidade técnica e alinhado com a proposta flexível do desafio, o teste desse endpoint foi migrado para o **THC-Hydra** com ajuste da segurança do DVWA para `low`. O Hydra possui suporte nativo robusto a formulários web e acompanhamento de respostas HTTP.
 
 **Comando utilizado:**
 ```bash
-
+hydra -V -L users.txt -P pass.txt 192.168.56.101 http-post-form "/dvwa/login.php:username=^USER^&password=^PASS^&Login=Login:Login failed"
 ```
 
-**Resultado:**
+- `-V`: Modo detalhado (verbose), exibindo cada tentativa em tempo real
+- `-L users.txt` e `-P pass.txt`: Dicionários de usuários e senhas
+- `http-post-form`: Módulo de ataque a formulários HTTP via método POST
+- `"ENDPOINT:BODY:FAIL_STRING"`: Sintaxe precisa contendo a URL, parâmetros do form e a condição de falha (`Login failed`)
 
-**Print:**
+**Resultado:**
+O Hydra descartou com precisão todas as tentativas inválidas e capturou exclusivamente a credencial correta do DVWA:
+> `[80][http-post-form] host: 192.168.56.101   login: admin   password: password`  
+> `1 of 1 target successfully completed, 1 valid password found`
+
+![Sucesso preciso no ataque web DVWA com Hydra](images/05-sucesso-hydra-dvwa.jpg)
 
 ---
 
