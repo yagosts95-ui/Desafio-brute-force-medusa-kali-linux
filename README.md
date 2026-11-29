@@ -42,13 +42,24 @@ desafio-brute-force-medusa-kali-linux/
 
 ## 🔍 Reconhecimento (Nmap)
 
-<!-- Descreva aqui o scan realizado e as portas/serviços encontrados -->
+Antes de iniciar os testes de força bruta e exploração, realizou-se uma varredura de portas e enumeração de versões contra o alvo vulnerável (`192.168.56.101`) para identificar quais serviços estavam ativos e expostos.
 
+**Comando utilizado:**
 ```bash
-# Comando utilizado:
-
-# Resultado:
+nmap -sV -sC -Pn 192.168.56.101 -oN varredura.txt
 ```
+
+- `-sV`: Identificação de versões dos serviços rodando em cada porta
+- `-sC`: Execução de scripts padrão (*Nmap Scripting Engine - NSE*) para detecção de vulnerabilidades comuns
+- `-Pn`: Trata o host como online (ignora detecção prévia por ping ICMP)
+- `-oN varredura.txt`: Salva o resultado em formato legível em arquivo de texto
+
+**Principais serviços e portas identificadas para os cenários do projeto:**
+- **Porta 21/TCP:** `vsftpd 2.3.4` (Serviço FTP - direcionado no **Cenário 1**)
+- **Porta 80/TCP:** `Apache httpd 2.2.8` (Servidor Web hospedando o DVWA - direcionado no **Cenário 2**)
+- **Portas 139 e 445/TCP:** `Samba smbd 3.0.20-Debian` (Compartilhamento SMB - direcionado no **Cenário 3**)
+
+![Varredura e reconhecimento com Nmap](images/00-reconhecimento-nmap.jpg)
 
 ---
 
